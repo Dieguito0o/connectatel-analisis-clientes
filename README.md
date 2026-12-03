@@ -1,87 +1,48 @@
-# 📊 Análisis ConnectaTel
+# Análisis de clientes y segmentación · ConnectaTel (telecomunicaciones)
 
-## 🎯 Objetivo del proyecto
+**Herramientas:** Python (pandas, NumPy) · Matplotlib · Seaborn · Estadística descriptiva · Método IQR
+**Mi rol:** proyecto individual: limpieza y validación de datos, perfil estadístico, segmentación de clientes y recomendaciones. Desarrollado en el bootcamp de Data Analytics de TripleTen.
 
-Como **analista de datos**, el objetivo de este proyecto es evaluar el **comportamiento de los clientes** de ConnectaTel, una empresa de telecomunicaciones en Latinoamérica, utilizando información registrada hasta el año 2024.
+## 🎯 Contexto y problema
+ConnectaTel es una empresa de telecomunicaciones en Latinoamérica con dos planes (**Básico** y **Premium**). Quería entender cómo usan sus servicios los clientes para **ajustar su oferta de planes y detectar oportunidades comerciales**.
 
-A través de este análisis se busca:
-- Explorar, limpiar y validar la calidad de los datos de clientes, planes y uso de servicios.
-- Construir un **perfil estadístico** de los clientes (edad, ciudad, plan, comportamiento de uso).
-- Detectar **patrones de comportamiento** y valores extremos (outliers) en el uso de llamadas y mensajes.
-- **Segmentar** a los clientes por nivel de uso y por edad.
-- Traducir los hallazgos en **conclusiones accionables** para el negocio (oportunidades comerciales, ajustes de planes, retención de clientes).
+**Datos (hasta 2024):** 3 tablas: planes, ~4.000 clientes y ~40.000 registros de uso (llamadas y mensajes).
 
-## 🗂️ Datasets utilizados
+## 🛠️ Solución
+1. **Calidad de datos:** revisé nulos, valores inválidos ("sentinels") y fechas imposibles.
+2. **Perfil por cliente:** agregué el uso por usuario (llamadas, mensajes, minutos) y lo uní con los datos demográficos.
+3. **Distribuciones y outliers:** histogramas por plan y boxplots, con límites calculados con el método **IQR**.
+4. **Segmentación:** por nivel de uso (Bajo, Medio, Alto) y por edad (Joven, Adulto, Adulto Mayor).
+5. **Insight ejecutivo** con recomendaciones para el negocio.
 
-El proyecto trabaja con tres datasets ubicados en `/datasets/`:
+## 🧠 Mis decisiones (y por qué)
+- **No todo nulo es un error.**
+  - `churn_date` está vacío en el 88 % de los casos porque esos clientes **siguen activos**.
+  - `duration` y `length` están vacíos según el tipo de registro: una llamada no tiene longitud de mensaje.
+  - Los dejé tal cual en lugar de imputarlos.
+- **Corregí solo lo que era claramente inválido:**
+  - edad `-999`, reemplazada por la mediana;
+  - ciudad `"?"`, marcada como faltante;
+  - 40 fechas de registro en **2026**, imposibles para datos hasta 2024, marcadas como nulas.
+- **`city` (~14 % faltante) no se imputó.** No hay forma objetiva de adivinar la ciudad de un cliente, así que esas filas se excluyen solo de los análisis por ubicación.
+- **Mantuve los outliers de uso.** Valores como 155 minutos o 17 mensajes son plausibles, no errores, y representan justamente a los **clientes de alto consumo**, que son los más interesantes para el negocio.
 
-| Dataset | Descripción | Columnas principales |
-|---|---|---|
-| `plans.csv` | Información de los planes actuales | `plan_name`, `messages_included`, `gb_per_month`, `minutes_included`, `usd_monthly_pay`, `usd_per_gb`, `usd_per_message`, `usd_per_minute` |
-| `users_latam.csv` | Información de los clientes | `user_id`, `first_name`, `last_name`, `age`, `city`, `reg_date`, `plan`, `churn_date` |
-| `usage.csv` | Detalle del uso real de los servicios (llamadas y mensajes) | `id`, `user_id`, `type`, `date`, `duration`, `length` |
+## 📈 Resultados
+- La base es mayormente de **uso medio** (~2.945 clientes). El segmento de **alto uso** es pequeño (~290), pero consume mucho más que el resto.
+- El plan **Básico domina todos los segmentos** (64,9 % vs 35,1 %), incluidos los clientes de alto uso.
+- Los clientes de alto uso en Básico pagan **cargos extra más caros** (0,10 USD/min y 0,08 USD/mensaje, frente a 0,07 y 0,05 en Premium).
 
-## 🧩 Etapas del análisis
+## 💡 Recomendaciones
+- **Crear un plan intermedio ("Plus") o un add-on** para los clientes de alto uso que hoy están en Básico.
+- **Campañas de upgrade a Premium** para adultos y adultos mayores de uso medio-alto, mostrando el ahorro frente a los cargos extra.
+- **Revisar el precio por minuto y por mensaje extra** del plan Básico.
 
-El notebook está organizado en los siguientes pasos:
+## 📁 Archivos
+| Archivo | Descripción |
+|---|---|
+| `connectatel_analisis_clientes.ipynb` | Notebook con todo el análisis, gráficos e insight ejecutivo |
 
-1. **Carga y exploración**: importación de librerías (`pandas`, `numpy`, `seaborn`, `matplotlib`), carga de los 3 datasets y revisión preliminar de estructura, tamaño y tipos de datos.
-2. **Identificación de problemas de calidad de datos**:
-   - Revisión de valores nulos por columna.
-   - Detección de valores inválidos y *sentinels* (ej. `age = -999`, `city = "?"`).
-   - Revisión y estandarización de fechas, identificando años fuera de rango (ej. `reg_date` con año 2026).
-3. **Limpieza básica de datos**:
-   - Corrección de *sentinels* (edad, ciudad) y fechas imposibles.
-   - Verificación de nulos como *Missing At Random* (MAR) en `duration` y `length` según el tipo de registro (`call`/`text`).
-4. **Summary statistics de uso por usuario**: agregación de `usage` por `user_id` (mensajes, llamadas, minutos totales) y combinación con la tabla `users` para construir `user_profile`.
-5. **Visualización de distribuciones y outliers**: histogramas de `age`, `cant_mensajes`, `cant_llamadas` y `cant_minutos_llamada` por tipo de plan, y boxplots para identificar valores extremos, con cálculo de límites mediante el método **IQR**.
-6. **Segmentación de clientes**:
-   - Por nivel de uso (`Bajo uso`, `Uso medio`, `Alto uso`).
-   - Por edad (`Joven`, `Adulto`, `Adulto Mayor`).
-   - Visualización de ambos segmentos por tipo de plan.
-7. **Insight ejecutivo para stakeholders**: resumen de problemas de datos, segmentos identificados, patrones de uso extremo y recomendaciones de negocio.
-8. **Publicación en GitHub**: entrega del notebook y este README de forma versionada y documentada.
+> Los datasets pertenecen al programa de TripleTen y no se incluyen en el repositorio. Para ejecutar el notebook, coloca `plans.csv`, `users_latam.csv` y `usage.csv` en una carpeta `datasets/` e instala `pandas numpy matplotlib seaborn`.
 
-## ▶️ Cómo ejecutar el notebook
-
-### Opción A: Google Colab (recomendado)
-1. Abre [Google Colab](https://colab.research.google.com/).
-2. Selecciona **File → Upload notebook** y carga el archivo `.ipynb` de este repositorio (o ábrelo directamente desde GitHub con **File → Open notebook → GitHub**).
-3. Sube los archivos `plans.csv`, `users_latam.csv` y `usage.csv` a la carpeta `/datasets/` de tu entorno de Colab (o móntalos desde Google Drive y ajusta las rutas de lectura si es necesario).
-4. Ejecuta las celdas en orden con **Runtime → Run all**.
-
-### Opción B: Entorno local (Jupyter Notebook / JupyterLab)
-1. Clona este repositorio:
-   ```bash
-   git clone <https://github.com/Dieguito0o/analysis-everpeak.git>
-   cd <https://github.com/Dieguito0o/analysis-everpeak.git>
-   ```
-2. Crea un entorno virtual e instala las dependencias necesarias:
-   ```bash
-   pip install pandas numpy seaborn matplotlib jupyter
-   ```
-3. Asegúrate de que los archivos `plans.csv`, `users_latam.csv` y `usage.csv` estén disponibles en la ruta `/datasets/` (o ajusta las rutas de `pd.read_csv()` en el notebook según la ubicación local de tus archivos).
-4. Inicia Jupyter y abre el notebook:
-   ```bash
-   jupyter notebook
-   ```
-5. Ejecuta todas las celdas en orden (**Kernel → Restart & Run All**).
-
-## 🔁 Guía rápida de reproducción
-
-1. Verifica que tienes Python 3.x y las librerías `pandas`, `numpy`, `seaborn` y `matplotlib` instaladas.
-2. Coloca los tres archivos CSV (`plans.csv`, `users_latam.csv`, `usage.csv`) en la ruta esperada por el notebook (`/datasets/`).
-3. Ejecuta el notebook de principio a fin, en orden, sin saltarte celdas — algunas etapas dependen de transformaciones hechas en pasos anteriores (por ejemplo, `user_profile` se construye a partir de la limpieza previa de `users` y `usage`).
-4. Revisa las celdas de texto (✍️ y 💡) donde se documentan los hallazgos e insights de cada etapa.
-5. El resultado final es el DataFrame `user_profile`, que contiene el perfil combinado de cada cliente (datos demográficos + comportamiento de uso + segmentos), junto con las visualizaciones y el análisis ejecutivo del Paso 7.
-
-## 📁 Estructura sugerida del repositorio
-
-```
-├── README.md
-├── S7_Version-Estudiante-Project-ConnectaTel.ipynb
-└── datasets/
-    ├── plans.csv
-    ├── users_latam.csv
-    └── usage.csv
-```
+---
+📂 Este proyecto forma parte de mi **[portafolio de análisis de datos](https://github.com/Dieguito0o/portafolio-data-analyst)**.
